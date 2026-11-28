@@ -38,7 +38,8 @@ impl JsonDecoder for RequestId
     Json.Long(n) -> Ok(Num(n))
     Json.Str(s) -> Ok(Text(s))
     _ -> Err(r.error("an id is a whole number or a string"))
-  static whenMissing() -> Option[RequestId] = None
+
+impl Missable for RequestId
 
 // What a request is answered with when it fails: a code, a sentence, and anything more as JSON,
 // written under `data`.

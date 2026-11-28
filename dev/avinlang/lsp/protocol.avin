@@ -272,18 +272,21 @@ impl JsonEncoder for DiagnosticSeverity
 
 impl JsonDecoder for DiagnosticSeverity
   static decode(r: JsonReader) -> Result[DiagnosticSeverity, JsonError] = r.readInt().map(n -> DiagnosticSeverity(n))
-  static whenMissing() -> Option[DiagnosticSeverity] = None
+
+impl Missable for DiagnosticSeverity
 
 impl JsonEncoder for SymbolKind
   encode(out: JsonWriter) = out.long(long(code))
 
 impl JsonDecoder for SymbolKind
   static decode(r: JsonReader) -> Result[SymbolKind, JsonError] = r.readInt().map(n -> SymbolKind(n))
-  static whenMissing() -> Option[SymbolKind] = None
+
+impl Missable for SymbolKind
 
 impl JsonEncoder for CompletionItemKind
   encode(out: JsonWriter) = out.long(long(code))
 
 impl JsonDecoder for CompletionItemKind
   static decode(r: JsonReader) -> Result[CompletionItemKind, JsonError] = r.readInt().map(n -> CompletionItemKind(n))
-  static whenMissing() -> Option[CompletionItemKind] = None
+
+impl Missable for CompletionItemKind
