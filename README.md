@@ -10,7 +10,7 @@ The package's module is **`dev.avinlang.lsp`**, written in Avin. A program depen
 
 ```hocon
 dependencies {
-  lsp { git = "github.com/avin-lang/lsp", version = "0.0.1" }
+  lsp { git = "github.com/avin-lang/lsp", version = "0.0.2" }
 }
 ```
 
