@@ -63,7 +63,7 @@ class MessageReader(private val source: Reader, val maxMessageBytes: int = defau
         return readBody(length).map(b -> Some(b))
       if available() > maxHeaderBytes then return Err(BadHeader(headerText(maxHeaderBytes).take(40)))
       scanned = if available() > 3 then available() - 3 else 0
-      if !fill()?
+      if not fill()?
         return if available() == 0 then Ok(None) else Err(Truncated)
 
   // The next message's body as text; a body that is not UTF-8 is `Ok(Some(Err(…)))`, a fault of that
@@ -104,12 +104,12 @@ class MessageReader(private val source: Reader, val maxMessageBytes: int = defau
     var i = from
     while i + 3 < available()
       val at = start + i
-      if isLineEnd(at) && isLineEnd(at + 2) then return i
+      if isLineEnd(at) and isLineEnd(at + 2) then return i
       i += 1
     -1
 
   // Whether the pending bytes at `at` are `\r\n`.
-  private isLineEnd(at: int) -> bool = int(pending(at)) == int('\r') && int(pending(at + 1)) == int('\n')
+  private isLineEnd(at: int) -> bool = int(pending(at)) == int('\r') and int(pending(at + 1)) == int('\n')
 
   private headerText(until: int) -> string = string.fromUtf8Lossy(pending.slice(start, start + until))
 
@@ -121,7 +121,7 @@ class MessageReader(private val source: Reader, val maxMessageBytes: int = defau
       if colon < 0 then return Err(BadHeader(line.take(40)))
       if line.slice(0, colon).trim.toLower == "content-length"
         val text = line.slice(colon + 1, line.byteLength).trim
-        if text.isEmpty || !text.forall(c -> '0' <= c <= '9') then return Err(BadLength(text))
+        if text.isEmpty or not text.forall(c -> '0' <= c <= '9') then return Err(BadLength(text))
         val n = text.toLongOption() match
           Some(v) -> v
           None -> return Err(BadLength(text))

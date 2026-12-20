@@ -171,7 +171,7 @@ private writeAll[W: ByteWriter & Sendable](out: Channel[Option[string]], output:
   loop
     out.receive() match
       Some(Some(text)) ->
-        if !failed && output.write(frame(text).utf8).isErr then failed = true
+        if not failed and output.write(frame(text).utf8).isErr then failed = true
       _ -> break
 
 // What one run of `serve` keeps between messages. Only the thread reading messages changes it, but
@@ -217,7 +217,7 @@ private class Session(
       Some(m) -> m
       None ->
         // A response to something the server asked: it asks nothing, so there is nothing to do.
-        if head.id.isEmpty || (head.result.isEmpty && head.error.isEmpty)
+        if head.id.isEmpty or (head.result.isEmpty and head.error.isEmpty)
           send(errorText(head.id, ResponseError(InvalidRequest, "a request or a notification names a method")))
         return
     head.id match
@@ -241,7 +241,7 @@ private class Session(
           )
           send(responseText(id, json.encode(result, omitNone = true)))
       return
-    if !initialized
+    if not initialized
       send(errorText(Some(id), ResponseError(ServerNotInitialized, s"'$method' before 'initialize'")))
       return
     if shutDown
@@ -277,7 +277,7 @@ private class Session(
     if method == "exit"
       exitCode = Some(if shutDown then 0 else 1)
       return
-    if !initialized || shutDown then return
+    if not initialized or shutDown then return
     if method == "$/cancelRequest"
       json.decode[Params[CancelParams]](message) match
         Ok(p) -> cancel(p.params.id)
@@ -352,7 +352,7 @@ private class Session(
         PublishDiagnosticsParams(doc.uri, found, Some(doc.version))
       )
       docs.with(m ->
-        if m.get(doc.uri).exists(d -> d.version == doc.version && d.text == doc.text) then output.send(Some(text))))
+        if m.get(doc.uri).exists(d -> d.version == doc.version and d.text == doc.text) then output.send(Some(text))))
 
   private capabilities() -> Json
     val sync = Json.obj(("openClose", Json.Bool(true)), ("change", Json.num(2)))

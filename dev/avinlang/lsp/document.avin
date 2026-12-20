@@ -100,8 +100,8 @@ class TextDocument(val uri: string, val languageId: string, val version: int, va
   private lineEnd(line: int) -> int
     if line + 1 >= lineStarts.length then return text.byteLength
     val next = lineStarts(line + 1)
-    val cr = next >= 2 && int(text.byteAt(next - 2)) == int('\r')
-    if cr && int(text.byteAt(next - 1)) == int('\n') then next - 2 else next - 1
+    val cr = next >= 2 and int(text.byteAt(next - 2)) == int('\r')
+    if cr and int(text.byteAt(next - 1)) == int('\n') then next - 2 else next - 1
 
   // The line holding byte offset `at`, by binary search of the line starts.
   private lineOf(at: int) -> int
@@ -124,7 +124,7 @@ private startsOf(text: string) -> Vector[int]
     if b == int('\n')
       starts.addOne(i + 1)
     elif b == int('\r')
-      if i + 1 < n && int(text.byteAt(i + 1)) == int('\n') then i += 1
+      if i + 1 < n and int(text.byteAt(i + 1)) == int('\n') then i += 1
       starts.addOne(i + 1)
     i += 1
   starts.result()

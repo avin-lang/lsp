@@ -76,10 +76,10 @@ class Client(input: Reader, private val output: ByteWriter)
     read()
 
   // The response to request `id`, holding every message read before it.
-  response(id: RequestId) -> Option[Message] = until(m -> m.method.isEmpty && m.id == Some(id))
+  response(id: RequestId) -> Option[Message] = until(m -> m.method.isEmpty and m.id == Some(id))
 
   // The next notification of `method`, holding every message read before it.
-  notification(method: string) -> Option[Message] = until(m -> m.id.isEmpty && m.method == Some(method))
+  notification(method: string) -> Option[Message] = until(m -> m.id.isEmpty and m.method == Some(method))
 
   // Sends a request and waits for its response.
   call[P: JsonEncoder](method: string, params: P) -> Option[Message] = response(request(method, params))

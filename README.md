@@ -30,7 +30,7 @@ import dev.avinlang.lsp.{
 // Every line that is not blank and has no `=`, as an error.
 check(doc: TextDocument, encoding: PositionEncoding) -> Vector[Diagnostic] = (0 ..< doc.lineCount).toVector.flatMap(line ->
   val text = doc.lineText(line)
-  if text.isBlank || text.contains("=") then None
+  if text.isBlank or text.contains("=") then None
   else
     val start = doc.offsetAt(Position(line, 0), encoding)
     val whole = Range(Position(line, 0), doc.positionAt(start + text.byteLength, encoding))

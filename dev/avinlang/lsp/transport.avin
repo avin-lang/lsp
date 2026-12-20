@@ -27,7 +27,7 @@ connectionOf(args: Vector[string]) -> Result[Connection, string]
     ) else (arg, None)
     if arg == "--stdio"
       found = Some(Stdio)
-    elif name == "--pipe" || name == "--socket" || name == "--port"
+    elif name == "--pipe" or name == "--socket" or name == "--port"
       val given = value match
         Some(v) -> v
         None ->

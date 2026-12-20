@@ -99,14 +99,14 @@ wordAt(doc: TextDocument, p: Position, encoding: PositionEncoding) -> Option[(st
   val text = doc.text
   val at = doc.offsetAt(p, encoding)
   var from = at
-  while from > 0 && isLetter(text.charAt(from - 1)) do from -= 1
+  while from > 0 and isLetter(text.charAt(from - 1)) do from -= 1
   var until = at
-  while until < text.byteLength && isLetter(text.charAt(until)) do until += 1
+  while until < text.byteLength and isLetter(text.charAt(until)) do until += 1
   if from == until then None else Some(
     (text.slice(from, until), Range(doc.positionAt(from, encoding), doc.positionAt(until, encoding)))
   )
 
-isLetter(c: char) -> bool = 'a' <= c <= 'z' || 'A' <= c <= 'Z'
+isLetter(c: char) -> bool = 'a' <= c <= 'z' or 'A' <= c <= 'Z'
 
 // Every place `word` occurs in `doc` as a whole word.
 occurrences(doc: TextDocument, word: string, encoding: PositionEncoding) -> Vector[Range]
@@ -114,9 +114,9 @@ occurrences(doc: TextDocument, word: string, encoding: PositionEncoding) -> Vect
   var at = doc.text.indexOf(word)
   while at >= 0
     val until = at + word.byteLength
-    val before = at == 0 || !isLetter(doc.text.charAt(at - 1))
-    val after = until >= doc.text.byteLength || !isLetter(doc.text.charAt(until))
-    if before && after then found.addOne(Range(doc.positionAt(at, encoding), doc.positionAt(until, encoding)))
+    val before = at == 0 or not isLetter(doc.text.charAt(at - 1))
+    val after = until >= doc.text.byteLength or not isLetter(doc.text.charAt(until))
+    if before and after then found.addOne(Range(doc.positionAt(at, encoding), doc.positionAt(until, encoding)))
     at = doc.text.indexOf(word, until)
   found.result()
 
@@ -157,7 +157,7 @@ gated(gate: Channel[int], seen: Channel[int] = Channel[int]()) -> Server = toy()
   .onRequest("toy/spin", (ctx: Context, p: Json) -> spin(ctx, seen))
 
 spin(ctx: Context, seen: Channel[int]) -> Result[int, ResponseError]
-  while !ctx.isCancelled do sleep(millis(1))
+  while not ctx.isCancelled do sleep(millis(1))
   seen.send(1)
   Ok(0)
 
@@ -170,7 +170,7 @@ referencesOf(ctx: Context, uri: string, p: Position, withDeclaration: bool) -> V
 wordsOf(ctx: Context, uri: string) -> Vector[string] = ctx.document(uri) match
   None -> []
   Some(doc) -> doc.text.split(" ").flatMap(w -> w.split("\n")).filter(
-    w -> w.nonEmpty && w.forall(isLetter)
+    w -> w.nonEmpty and w.forall(isLetter)
   ).distinct.sorted
 
 symbolsOf(ctx: Context, uri: string) -> Vector[DocumentSymbol] = ctx.document(uri) match
@@ -203,7 +203,7 @@ trimmedIn(doc: TextDocument, encoding: PositionEncoding) -> Vector[TextEdit]
   edits.result()
 
 renamed(ctx: Context, p: RenameParams) -> Result[Option[WorkspaceEdit], ResponseError]
-  if p.newName.isEmpty || !p.newName.forall(isLetter) then return Err(
+  if p.newName.isEmpty or not p.newName.forall(isLetter) then return Err(
     ResponseError(RequestFailed, s"'${p.newName}' is not a word")
   )
   val uri = p.textDocument.uri
@@ -222,7 +222,7 @@ tokensIn(doc: TextDocument) -> SemanticTokens
     while at < text.byteLength
       if isLetter(text.charAt(at))
         var until = at
-        while until < text.byteLength && isLetter(text.charAt(until)) do until += 1
+        while until < text.byteLength and isLetter(text.charAt(until)) do until += 1
         tokens.addOne(SemanticToken(line, at, until - at, 0, if at == 0 then 1 else 0))
         at = until
       else

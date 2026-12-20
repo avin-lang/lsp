@@ -29,7 +29,7 @@ server() -> Server = Server("words", "1.0")
 // A word and where it is.
 data Word(text: string, range: Range)
 
-isLetter(c: char) -> bool = 'a' <= c <= 'z' || 'A' <= c <= 'Z'
+isLetter(c: char) -> bool = 'a' <= c <= 'z' or 'A' <= c <= 'Z'
 
 // Every word of the document at `uri`, in order.
 words(ctx: Context, uri: string) -> Vector[Word] = ctx.document(uri) match
@@ -43,7 +43,7 @@ wordsIn(doc: TextDocument, encoding: PositionEncoding) -> Vector[Word]
   while at < text.byteLength
     if isLetter(text.charAt(at))
       var until = at
-      while until < text.byteLength && isLetter(text.charAt(until)) do until += 1
+      while until < text.byteLength and isLetter(text.charAt(until)) do until += 1
       out.addOne(Word(text.slice(at, until), Range(doc.positionAt(at, encoding), doc.positionAt(until, encoding))))
       at = until
     else
@@ -53,7 +53,7 @@ wordsIn(doc: TextDocument, encoding: PositionEncoding) -> Vector[Word]
 // The word whose range holds `p`, start and end included, as a vector of none or one.
 found(ctx: Context, uri: string, p: Position) -> Vector[Word] = words(ctx, uri).filter(w -> holds(w.range, p)).take(1)
 
-holds(r: Range, p: Position) -> bool = r.start.line == p.line && r.start.character <= p.character <= r.end.character
+holds(r: Range, p: Position) -> bool = r.start.line == p.line and r.start.character <= p.character <= r.end.character
 
 occurrences(ctx: Context, uri: string, p: Position) -> Vector[Location] = found(ctx, uri, p).headOption match
   Some(w) -> words(ctx, uri).filter(o -> o.text == w.text).map(o -> Location(uri, o.range))
@@ -76,7 +76,7 @@ trailingSpace(ctx: Context, uri: string) -> Vector[TextEdit] = ctx.document(uri)
       Some(TextEdit(Range(doc.positionAt(first + kept.byteLength, ctx.encoding), doc.positionAt(first + text.byteLength, ctx.encoding)), "")))
 
 renamed(ctx: Context, uri: string, p: Position, name: string) -> Result[Option[WorkspaceEdit], ResponseError]
-  if name.isEmpty || !name.forall(isLetter) then return Err(ResponseError(-32803, s"'$name' is not a word"))
+  if name.isEmpty or not name.forall(isLetter) then return Err(ResponseError(-32803, s"'$name' is not a word"))
   val edits = occurrences(ctx, uri, p).map(l -> TextEdit(l.range, name))
   Ok(if edits.isEmpty then None else Some(WorkspaceEdit(TreeMap((uri, edits)))))
 
