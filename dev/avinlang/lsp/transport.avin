@@ -34,7 +34,7 @@ connectionOf(args: Vector[string]) -> Result[Connection, string]
           i += 1
           if i >= args.length then return Err(s"$name names nothing")
           args(i)
-      found = if name == "--pipe" then Some(Pipe(given)) else given.toIntOption() match
+      found = if name == "--pipe" then Some(Pipe(given)) else given.toIntOption match
         Some(port) if 0 < port < 65536 -> Some(Socket(port))
         _ -> return Err(s"'$given' is not a port")
     i += 1

@@ -122,7 +122,7 @@ class MessageReader(private val source: Reader, val maxMessageBytes: int = defau
       if line.slice(0, colon).trim.toLower == "content-length"
         val text = line.slice(colon + 1, line.byteLength).trim
         if text.isEmpty or not text.forall(c -> '0' <= c <= '9') then return Err(BadLength(text))
-        val n = text.toLongOption() match
+        val n = text.toLongOption match
           Some(v) -> v
           None -> return Err(BadLength(text))
         if n > long(maxMessageBytes) then return Err(TooLarge(n, maxMessageBytes))
