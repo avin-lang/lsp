@@ -18,7 +18,7 @@ impl PositionEncoding
 
   // How many units `c` counts.
   units(c: char) -> int = self match
-    Utf8 -> c.toString().byteLength
+    Utf8 -> c.toString.byteLength
     Utf16 -> if int(c) >= 0x10000 then 2 else 1
 
 // The encoding to use, from the encodings a client offers at `initialize`: UTF-8 where it is
@@ -48,7 +48,7 @@ class TextDocument(val uri: string, val languageId: string, val version: int, va
       val n = encoding.units(c)
       if counted + n > p.character then return at
       counted += n
-      at += c.toString().byteLength
+      at += c.toString.byteLength
     stop
 
   // The position of byte offset `offset`, clamped to the text; an offset inside a character, or inside
@@ -61,7 +61,7 @@ class TextDocument(val uri: string, val languageId: string, val version: int, va
     var counted = 0
     while i < stop
       val c = text.charAt(i)
-      val next = i + c.toString().byteLength
+      val next = i + c.toString.byteLength
       if next > stop then return Position(line, counted)
       counted += encoding.units(c)
       i = next

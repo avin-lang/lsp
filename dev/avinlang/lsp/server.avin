@@ -46,7 +46,7 @@ class Server(val name: string, val version: string = "")
       handler: @sendable (Context, P) -> Result[R, ResponseError]
   ) -> Server
     routes = routes.updated(method, Route((ctx, message) -> json.decode[Params[P]](message) match
-      Err(e) -> Err(ResponseError(InvalidParams, e.toString()))
+      Err(e) -> Err(ResponseError(InvalidParams, e.toString))
       Ok(p) -> handler(ctx, p.params).map(r -> json.encode(r, omitNone = true))))
     self
 
@@ -203,12 +203,12 @@ private class Session(
     val message = json.parse(body) match
       Ok(tree) -> tree
       Err(e) ->
-        send(errorText(None, ResponseError(ParseError, e.toString())))
+        send(errorText(None, ResponseError(ParseError, e.toString)))
         return
     val head = json.decode[Head](message) match
       Ok(h) -> h
       Err(e) ->
-        send(errorText(None, ResponseError(InvalidRequest, e.toString())))
+        send(errorText(None, ResponseError(InvalidRequest, e.toString)))
         return
     if head.jsonrpc != Some("2.0")
       send(errorText(head.id, ResponseError(InvalidRequest, "a message is JSON-RPC 2.0, with \"jsonrpc\": \"2.0\"")))
@@ -230,7 +230,7 @@ private class Session(
         send(errorText(Some(id), ResponseError(InvalidRequest, "'initialize' was sent already")))
         return
       json.decode[Params[InitializeParams]](message) match
-        Err(e) -> send(errorText(Some(id), ResponseError(InvalidParams, e.toString())))
+        Err(e) -> send(errorText(Some(id), ResponseError(InvalidParams, e.toString)))
         Ok(p) ->
           initialized = true
           client = p.params

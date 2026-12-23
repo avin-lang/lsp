@@ -47,7 +47,7 @@ wordsIn(doc: TextDocument, encoding: PositionEncoding) -> Vector[Word]
       out.addOne(Word(text.slice(at, until), Range(doc.positionAt(at, encoding), doc.positionAt(until, encoding))))
       at = until
     else
-      at += text.charAt(at).toString().byteLength
+      at += text.charAt(at).toString.byteLength
   out.result()
 
 // The word whose range holds `p`, start and end included, as a vector of none or one.

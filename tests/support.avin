@@ -91,7 +91,7 @@ toyDiagnostics(doc: TextDocument, encoding: PositionEncoding) -> Vector[Diagnost
         val from = doc.positionAt(doc.offsetAt(Position(line, 0), encoding) + at, encoding)
         val to = Position(from.line, from.character + 1)
         found.addOne(Diagnostic(Range(from, to), "an x", Some(DiagnosticSeverity.Warning), source = Some("toy")))
-      at += c.toString().byteLength
+      at += c.toString.byteLength
   found.result()
 
 // The word around `p` in `doc`: letters only.
@@ -226,7 +226,7 @@ tokensIn(doc: TextDocument) -> SemanticTokens
         tokens.addOne(SemanticToken(line, at, until - at, 0, if at == 0 then 1 else 0))
         at = until
       else
-        at += text.charAt(at).toString().byteLength
+        at += text.charAt(at).toString.byteLength
   semanticTokens(tokens.result())
 
 // Opens `text` as the document `uri`.
