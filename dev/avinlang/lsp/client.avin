@@ -25,19 +25,19 @@ impl Message
   method -> Option[string] = value.get("method").flatMap(m -> m.asString)
 
   // A response's error, `None` for a response with a result.
-  error -> Option[ResponseError] = value.get("error").map(
-    e -> ResponseError(
-      e.get("code").flatMap(c -> c.asInt).getOrElse(0),
-      e.get("message").flatMap(m -> m.asString).getOrElse(""),
-      e.get("data")
-    )
-  )
+  error -> Option[ResponseError] = value.get("error").map(e -> ResponseError(
+    e.get("code").flatMap(c -> c.asInt).getOrElse(0),
+    e.get("message").flatMap(m -> m.asString).getOrElse(""),
+    e.get("data"),
+  ))
 
   // A response's result read as an `R`.
-  result[R: JsonDecoder]() -> Result[R, JsonError] = json.decode[ResultOf[R]](value).map(r -> r.result)
+  result[R: JsonDecoder]() -> Result[R, JsonError] =
+    json.decode[ResultOf[R]](value).map(r -> r.result)
 
   // A notification's or a request's params read as a `P`.
-  params[P: JsonDecoder]() -> Result[P, JsonError] = json.decode[ParamsOf[P]](value).map(p -> p.params)
+  params[P: JsonDecoder]() -> Result[P, JsonError] =
+    json.decode[ParamsOf[P]](value).map(p -> p.params)
 
 impl Display for Message
   display(out: Writer, spec: FormatSpec) = out.writeField(body, spec)
@@ -55,7 +55,8 @@ class Client(input: Reader, private val output: ByteWriter)
     id
 
   // Sends a request with the id given.
-  sendRequest[P: JsonEncoder](id: RequestId, method: string, params: P) = send(requestText(id, method, params))
+  sendRequest[P: JsonEncoder](id: RequestId, method: string, params: P) =
+    send(requestText(id, method, params))
 
   // Sends a notification of `method`.
   notify[P: JsonEncoder](method: string, params: P) = send(notificationText(method, params))
@@ -79,17 +80,19 @@ class Client(input: Reader, private val output: ByteWriter)
   response(id: RequestId) -> Option[Message] = until(m -> m.method.isEmpty and m.id == Some(id))
 
   // The next notification of `method`, holding every message read before it.
-  notification(method: string) -> Option[Message] = until(m -> m.id.isEmpty and m.method == Some(method))
+  notification(method: string) -> Option[Message] =
+    until(m -> m.id.isEmpty and m.method == Some(method))
 
   // Sends a request and waits for its response.
-  call[P: JsonEncoder](method: string, params: P) -> Option[Message] = response(request(method, params))
+  call[P: JsonEncoder](method: string, params: P) -> Option[Message] =
+    response(request(method, params))
 
   // Starts a session: `initialize` with `capabilities`, and `initialized` once it is answered;
   // answers the `initialize` response.
   initialize(capabilities: Json = Json.obj()) -> Option[Message]
     val answer = call(
       "initialize",
-      Json.obj(("processId", Json.Null), ("rootUri", Json.Null), ("capabilities", capabilities))
+      Json.obj(("processId", Json.Null), ("rootUri", Json.Null), ("capabilities", capabilities)),
     )
     notify("initialized", Json.obj())
     answer

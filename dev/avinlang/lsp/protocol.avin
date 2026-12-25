@@ -3,7 +3,9 @@ module dev.avinlang.lsp
 // The protocol's types, each written and read as the specification's JSON by derived encoders and
 // decoders. A field the specification makes optional is an `Option` left out of what is written
 // when it is `None`, and a decoder reads past every member a type has no field for.
-import dev.avinlang.json.{Json, JsonDecoder, JsonEncoder, JsonError, JsonKey, JsonReader, JsonWriter}
+import dev.avinlang.json.{
+  Json, JsonDecoder, JsonEncoder, JsonError, JsonKey, JsonReader, JsonWriter
+}
 
 // A progress token: a whole number or a string, as a request id is.
 type ProgressToken = RequestId
@@ -21,32 +23,45 @@ data TextDocumentIdentifier(uri: string) derives JsonEncoder, JsonDecoder
 
 data VersionedTextDocumentIdentifier(uri: string, version: int) derives JsonEncoder, JsonDecoder
 
-data TextDocumentItem(uri: string, languageId: string, version: int, text: string) derives JsonEncoder, JsonDecoder
+data TextDocumentItem(
+    uri: string,
+    languageId: string,
+    version: int,
+    text: string,
+) derives JsonEncoder, JsonDecoder
 
 // A change to a document: the text replacing `range`, or the whole text where there is no range.
-data TextDocumentContentChangeEvent(range: Option[Range] = None, text: string) derives JsonEncoder, JsonDecoder
+data TextDocumentContentChangeEvent(
+    range: Option[Range] = None,
+    text: string,
+) derives JsonEncoder, JsonDecoder
 
 data DidOpenTextDocumentParams(textDocument: TextDocumentItem) derives JsonEncoder, JsonDecoder
 
 data DidChangeTextDocumentParams(
     textDocument: VersionedTextDocumentIdentifier,
-    contentChanges: Vector[TextDocumentContentChangeEvent]
+    contentChanges: Vector[TextDocumentContentChangeEvent],
 ) derives JsonEncoder, JsonDecoder
 
-data DidCloseTextDocumentParams(textDocument: TextDocumentIdentifier) derives JsonEncoder, JsonDecoder
+data DidCloseTextDocumentParams(
+    textDocument: TextDocumentIdentifier
+) derives JsonEncoder, JsonDecoder
 
 // The params of a hover and of a definition: a document and a place in it.
 data TextDocumentPositionParams(
     textDocument: TextDocumentIdentifier,
-    position: Position
+    position: Position,
 ) derives JsonEncoder, JsonDecoder
 
-data CompletionContext(triggerKind: int, triggerCharacter: Option[string] = None) derives JsonEncoder, JsonDecoder
+data CompletionContext(
+    triggerKind: int,
+    triggerCharacter: Option[string] = None,
+) derives JsonEncoder, JsonDecoder
 
 data CompletionParams(
     textDocument: TextDocumentIdentifier,
     position: Position,
-    context: Option[CompletionContext] = None
+    context: Option[CompletionContext] = None,
 ) derives JsonEncoder, JsonDecoder
 
 data ReferenceContext(includeDeclaration: bool) derives JsonEncoder, JsonDecoder
@@ -54,7 +69,7 @@ data ReferenceContext(includeDeclaration: bool) derives JsonEncoder, JsonDecoder
 data ReferenceParams(
     textDocument: TextDocumentIdentifier,
     position: Position,
-    context: ReferenceContext
+    context: ReferenceContext,
 ) derives JsonEncoder, JsonDecoder
 
 data DocumentSymbolParams(textDocument: TextDocumentIdentifier) derives JsonEncoder, JsonDecoder
@@ -64,18 +79,18 @@ data FormattingOptions(
     insertSpaces: bool,
     trimTrailingWhitespace: Option[bool] = None,
     insertFinalNewline: Option[bool] = None,
-    trimFinalNewlines: Option[bool] = None
+    trimFinalNewlines: Option[bool] = None,
 ) derives JsonEncoder, JsonDecoder
 
 data DocumentFormattingParams(
     textDocument: TextDocumentIdentifier,
-    options: FormattingOptions
+    options: FormattingOptions,
 ) derives JsonEncoder, JsonDecoder
 
 data RenameParams(
     textDocument: TextDocumentIdentifier,
     position: Position,
-    newName: string
+    newName: string,
 ) derives JsonEncoder, JsonDecoder
 
 data SemanticTokensParams(textDocument: TextDocumentIdentifier) derives JsonEncoder, JsonDecoder
@@ -97,10 +112,13 @@ data CompletionItem(
     insertText: Option[string] = None,
     textEdit: Option[TextEdit] = None,
     sortText: Option[string] = None,
-    filterText: Option[string] = None
+    filterText: Option[string] = None,
 ) derives JsonEncoder, JsonDecoder
 
-data CompletionList(isIncomplete: bool, items: Vector[CompletionItem]) derives JsonEncoder, JsonDecoder
+data CompletionList(
+    isIncomplete: bool,
+    items: Vector[CompletionItem],
+) derives JsonEncoder, JsonDecoder
 
 data DocumentSymbol(
     name: string,
@@ -108,7 +126,7 @@ data DocumentSymbol(
     range: Range,
     selectionRange: Range,
     detail: Option[string] = None,
-    children: Vector[DocumentSymbol] = []
+    children: Vector[DocumentSymbol] = [],
 ) derives JsonEncoder, JsonDecoder
 
 data TextEdit(range: Range, newText: string) derives JsonEncoder, JsonDecoder
@@ -118,7 +136,7 @@ data WorkspaceEdit(changes: TreeMap[string, Vector[TextEdit]]) derives JsonEncod
 
 data SemanticTokensLegend(
     tokenTypes: Vector[string],
-    tokenModifiers: Vector[string] = []
+    tokenModifiers: Vector[string] = [],
 ) derives JsonEncoder, JsonDecoder
 
 // The tokens of a document, five numbers each, as the specification encodes them; `semanticTokens`
@@ -151,13 +169,13 @@ data Diagnostic(
     message: string,
     severity: Option[DiagnosticSeverity] = None,
     code: Option[string] = None,
-    source: Option[string] = None
+    source: Option[string] = None,
 ) derives JsonEncoder, JsonDecoder
 
 data PublishDiagnosticsParams(
     uri: string,
     diagnostics: Vector[Diagnostic],
-    version: Option[int] = None
+    version: Option[int] = None,
 ) derives JsonEncoder, JsonDecoder
 
 // What `window/logMessage` carries: a type from 1, an error, to 4, a log line, and the message.
@@ -170,19 +188,21 @@ data WorkDoneProgress(
     kind: string,
     title: Option[string] = None,
     message: Option[string] = None,
-    percentage: Option[int] = None
+    percentage: Option[int] = None,
 ) derives JsonEncoder, JsonDecoder
 
 data ClientInfo(name: string, version: Option[string] = None) derives JsonEncoder, JsonDecoder
 
-data GeneralClientCapabilities(positionEncodings: Option[Vector[string]] = None) derives JsonEncoder, JsonDecoder
+data GeneralClientCapabilities(
+    positionEncodings: Option[Vector[string]] = None
+) derives JsonEncoder, JsonDecoder
 
 // The client's capabilities: the general ones a server reads, and the rest as they came.
 data ClientCapabilities(
     general: Option[GeneralClientCapabilities] = None,
     textDocument: Option[Json] = None,
     workspace: Option[Json] = None,
-    window: Option[Json] = None
+    window: Option[Json] = None,
 ) derives JsonEncoder, JsonDecoder
 
 data InitializeParams(
@@ -190,7 +210,7 @@ data InitializeParams(
     clientInfo: Option[ClientInfo] = None,
     rootUri: Option[string] = None,
     capabilities: ClientCapabilities = ClientCapabilities(),
-    initializationOptions: Option[Json] = None
+    initializationOptions: Option[Json] = None,
 ) derives JsonEncoder, JsonDecoder
 
 data ServerInfo(name: string, version: Option[string] = None) derives JsonEncoder, JsonDecoder
@@ -271,7 +291,8 @@ impl JsonEncoder for DiagnosticSeverity
   encode(out: JsonWriter) = out.long(long(code))
 
 impl JsonDecoder for DiagnosticSeverity
-  static decode(r: JsonReader) -> Result[DiagnosticSeverity, JsonError] = r.readInt().map(n -> DiagnosticSeverity(n))
+  static decode(r: JsonReader) -> Result[DiagnosticSeverity, JsonError] =
+    r.readInt().map(n -> DiagnosticSeverity(n))
 
 impl Missable for DiagnosticSeverity
 
@@ -279,7 +300,8 @@ impl JsonEncoder for SymbolKind
   encode(out: JsonWriter) = out.long(long(code))
 
 impl JsonDecoder for SymbolKind
-  static decode(r: JsonReader) -> Result[SymbolKind, JsonError] = r.readInt().map(n -> SymbolKind(n))
+  static decode(r: JsonReader) -> Result[SymbolKind, JsonError] =
+    r.readInt().map(n -> SymbolKind(n))
 
 impl Missable for SymbolKind
 
@@ -287,6 +309,7 @@ impl JsonEncoder for CompletionItemKind
   encode(out: JsonWriter) = out.long(long(code))
 
 impl JsonDecoder for CompletionItemKind
-  static decode(r: JsonReader) -> Result[CompletionItemKind, JsonError] = r.readInt().map(n -> CompletionItemKind(n))
+  static decode(r: JsonReader) -> Result[CompletionItemKind, JsonError] =
+    r.readInt().map(n -> CompletionItemKind(n))
 
 impl Missable for CompletionItemKind

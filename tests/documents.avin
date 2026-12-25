@@ -13,7 +13,7 @@ import dev.avinlang.lsp.{
 change(c: Client, uri: string, version: int, changes: Vector[TextDocumentContentChangeEvent]) =
   c.notify(
     "textDocument/didChange",
-    DidChangeTextDocumentParams(VersionedTextDocumentIdentifier(uri, version), changes)
+    DidChangeTextDocumentParams(VersionedTextDocumentIdentifier(uri, version), changes),
   )
 
 edit(l1: int, c1: int, l2: int, c2: int, text: string) -> TextDocumentContentChangeEvent =
@@ -22,17 +22,23 @@ edit(l1: int, c1: int, l2: int, c2: int, text: string) -> TextDocumentContentCha
 // The document's text as the server holds it: the formatting handler's trimmed text is not it, so
 // the words the completion handler finds stand in.
 words(c: Client, uri: string) -> Vector[string] =
-  c.call(
-    "textDocument/completion",
-    at(uri, 0, 0)
-  ).get.value.get("result").get("items").asVector.get.map(i -> i("label").asString.get)
+  c
+    .call("textDocument/completion", at(uri, 0, 0))
+    .get
+    .value
+    .get("result")
+    .get("items")
+    .asVector
+    .get
+    .map(i -> i("label").asString.get)
 
 // The next diagnostics published.
-published(c: Client) -> PublishDiagnosticsParams = c.notification(
-  "textDocument/publishDiagnostics"
-).get.params[PublishDiagnosticsParams]().ok.get
+published(c: Client) -> PublishDiagnosticsParams =
+  c.notification("textDocument/publishDiagnostics").get.params[PublishDiagnosticsParams]().ok.get
 
-@test("an opened document is what the handlers see, and its diagnostics are published with its version")
+@test(
+  "an opened document is what the handlers see, and its diagnostics are published with its version"
+)
 opened()
   val r = started(() -> toy())
   val c = r.client
@@ -68,7 +74,12 @@ incremental()
   val c = r.client
   open(c, "file:///a", "hello world\nsecond")
   published(c)
-  change(c, "file:///a", 2, [edit(0, 5, 0, 11, ""), edit(0, 5, 0, 5, " there"), edit(1, 0, 1, 6, "third")])
+  change(
+    c,
+    "file:///a",
+    2,
+    [edit(0, 5, 0, 11, ""), edit(0, 5, 0, 5, " there"), edit(1, 0, 1, 6, "third")],
+  )
   assertEq(published(c).version, Some(2))
   assertEq(words(c, "file:///a"), ["hello", "there", "third"])
   change(c, "file:///a", 3, [edit(1, 5, 1, 5, "\nfourth")])
@@ -102,7 +113,9 @@ emojiChanges()
   c.shutdown()
   assertEq(r.ended(), 0)
 
-@test("closing a document clears its diagnostics and forgets it; a change to it then is passed over")
+@test(
+  "closing a document clears its diagnostics and forgets it; a change to it then is passed over"
+)
 closed()
   val r = started(() -> toy())
   val c = r.client
@@ -147,7 +160,7 @@ lastVersionLast()
   val r = started(() -> toy())
   val c = r.client
   open(c, "file:///a", "")
-  for v in 2 .. 40
+  for v in 2..40
     change(c, "file:///a", v, [TextDocumentContentChangeEvent(None, "x".repeat(v))])
   // Diagnostics of an earlier version may be dropped once a later one exists, but they never arrive
   // out of order, and none comes after the last.

@@ -43,7 +43,7 @@ class Server(val name: string, val version: string = "")
   // as a `P` are answered `InvalidParams`, naming what is wrong.
   onRequest[P: JsonDecoder, R: JsonEncoder](
       method: string,
-      handler: @sendable (Context, P) -> Result[R, ResponseError]
+      handler: @sendable (Context, P) -> Result[R, ResponseError],
   ) -> Server
     routes = routes.updated(method, Route((ctx, message) -> json.decode[Params[P]](message) match
       Err(e) -> Err(ResponseError(InvalidParams, e.toString))
@@ -65,54 +65,90 @@ class Server(val name: string, val version: string = "")
     diagnoser = Some(Diagnoser(find))
     self
 
-  onHover(handler: @sendable (Context, TextDocumentPositionParams) -> Result[Option[Hover], ResponseError]) -> Server =
+  onHover(
+      handler: @sendable (
+        Context,
+        TextDocumentPositionParams,
+      ) -> Result[Option[Hover], ResponseError]
+  ) -> Server =
     provided("hoverProvider", Json.Bool(true)).onRequest("textDocument/hover", handler)
 
   // Completion, with the characters that ask for it as they are typed.
   onCompletion(
       handler: @sendable (Context, CompletionParams) -> Result[CompletionList, ResponseError],
-      triggerCharacters: Vector[string] = []
+      triggerCharacters: Vector[string] = [],
   ) -> Server =
-    val options = if triggerCharacters.isEmpty then Json.obj() else Json.obj(
-      ("triggerCharacters", Json.Arr(triggerCharacters.map(c -> Json.str(c))))
-    )
+    val options =
+      if triggerCharacters.isEmpty
+        Json.obj()
+      else
+        Json.obj(("triggerCharacters", Json.Arr(triggerCharacters.map(c -> Json.str(c)))))
     provided("completionProvider", options).onRequest("textDocument/completion", handler)
 
   onDefinition(
-      handler: @sendable (Context, TextDocumentPositionParams) -> Result[Vector[Location], ResponseError]
+      handler: @sendable (
+        Context,
+        TextDocumentPositionParams,
+      ) -> Result[Vector[Location], ResponseError]
   ) -> Server =
     provided("definitionProvider", Json.Bool(true)).onRequest("textDocument/definition", handler)
 
-  onReferences(handler: @sendable (Context, ReferenceParams) -> Result[Vector[Location], ResponseError]) -> Server =
+  onReferences(
+      handler: @sendable (Context, ReferenceParams) -> Result[Vector[Location], ResponseError]
+  ) -> Server =
     provided("referencesProvider", Json.Bool(true)).onRequest("textDocument/references", handler)
 
   onDocumentSymbols(
-      handler: @sendable (Context, DocumentSymbolParams) -> Result[Vector[DocumentSymbol], ResponseError]
+      handler: @sendable (Context, DocumentSymbolParams) -> Result[
+        Vector[DocumentSymbol],
+        ResponseError,
+      ]
   ) -> Server =
-    provided("documentSymbolProvider", Json.Bool(true)).onRequest("textDocument/documentSymbol", handler)
+    provided("documentSymbolProvider", Json.Bool(true)).onRequest(
+      "textDocument/documentSymbol",
+      handler,
+    )
 
   onFormatting(
-      handler: @sendable (Context, DocumentFormattingParams) -> Result[Vector[TextEdit], ResponseError]
+      handler: @sendable (
+        Context,
+        DocumentFormattingParams,
+      ) -> Result[Vector[TextEdit], ResponseError]
   ) -> Server =
-    provided("documentFormattingProvider", Json.Bool(true)).onRequest("textDocument/formatting", handler)
+    provided("documentFormattingProvider", Json.Bool(true)).onRequest(
+      "textDocument/formatting",
+      handler,
+    )
 
-  onRename(handler: @sendable (Context, RenameParams) -> Result[Option[WorkspaceEdit], ResponseError]) -> Server =
+  onRename(
+      handler: @sendable (Context, RenameParams) -> Result[Option[WorkspaceEdit], ResponseError]
+  ) -> Server =
     provided("renameProvider", Json.Bool(true)).onRequest("textDocument/rename", handler)
 
   // Semantic tokens of a whole document, of the types and modifiers `legend` names.
   onSemanticTokens(
       legend: SemanticTokensLegend,
-      handler: @sendable (Context, SemanticTokensParams) -> Result[SemanticTokens, ResponseError]
+      handler: @sendable (Context, SemanticTokensParams) -> Result[SemanticTokens, ResponseError],
   ) -> Server =
     val names = (all: Vector[string]) -> Json.Arr(all.map(n -> Json.str(n)))
-    val described = Json.obj(("tokenTypes", names(legend.tokenTypes)), ("tokenModifiers", names(legend.tokenModifiers)))
+    val described = Json.obj(
+      ("tokenTypes", names(legend.tokenTypes)),
+      ("tokenModifiers", names(legend.tokenModifiers)),
+    )
     val options = Json.obj(("legend", described), ("full", Json.Bool(true)))
-    provided("semanticTokensProvider", options).onRequest("textDocument/semanticTokens/full", handler)
+    provided("semanticTokensProvider", options).onRequest(
+      "textDocument/semanticTokens/full",
+      handler,
+    )
 
   // Reads messages from `input` and writes the answers to `output` until `exit`, and answers the
   // status the process ends with: 0 after `shutdown` and 1 without, and 1 where the input ends first
   // or its framing cannot be read, past which there is no telling where a message starts.
-  serve[W: ByteWriter & Sendable](input: Reader, output: W, maxMessageBytes: int = defaultMaxMessageBytes) -> int
+  serve[W: ByteWriter & Sendable](
+      input: Reader,
+      output: W,
+      maxMessageBytes: int = defaultMaxMessageBytes,
+  ) -> int
     val out = Channel[Option[string]]()
     val writer = spawn(() -> writeAll(out, output))
     val session = Session(name, version, routes, notes, diagnoser, provides, out)
@@ -124,9 +160,10 @@ class Server(val name: string, val version: string = "")
           eprintln(s"lsp: $e")
           break
         Ok(None) -> break
-        Ok(Some(Err(why))) -> session.send(
-          errorText(None, ResponseError(ParseError, s"the message is not UTF-8: $why"))
-        )
+        Ok(Some(Err(why))) -> session.send(errorText(
+          None,
+          ResponseError(ParseError, s"the message is not UTF-8: $why"),
+        ))
         Ok(Some(Ok(body))) ->
           session.receive(body)
           if session.exitCode is Some(c)
@@ -183,7 +220,7 @@ private class Session(
     val notes: HashMap[string, NotificationRoute],
     val diagnoser: Option[Diagnoser],
     val provides: Vector[(string, Json)],
-    val out: Channel[Option[string]]
+    val out: Channel[Option[string]],
 )
   var initialized = false
   var shutDown = false
@@ -211,14 +248,20 @@ private class Session(
         send(errorText(None, ResponseError(InvalidRequest, e.toString)))
         return
     if head.jsonrpc != Some("2.0")
-      send(errorText(head.id, ResponseError(InvalidRequest, "a message is JSON-RPC 2.0, with \"jsonrpc\": \"2.0\"")))
+      send(errorText(
+        head.id,
+        ResponseError(InvalidRequest, "a message is JSON-RPC 2.0, with \"jsonrpc\": \"2.0\""),
+      ))
       return
     val method = head.method match
       Some(m) -> m
       None ->
         // A response to something the server asked: it asks nothing, so there is nothing to do.
         if head.id.isEmpty or (head.result.isEmpty and head.error.isEmpty)
-          send(errorText(head.id, ResponseError(InvalidRequest, "a request or a notification names a method")))
+          send(errorText(
+            head.id,
+            ResponseError(InvalidRequest, "a request or a notification names a method"),
+          ))
         return
     head.id match
       None -> notified(method, message)
@@ -234,15 +277,20 @@ private class Session(
         Ok(p) ->
           initialized = true
           client = p.params
-          encoding = negotiate(client.capabilities.general.flatMap(g -> g.positionEncodings).getOrElse([]))
+          encoding = negotiate(
+            client.capabilities.general.flatMap(g -> g.positionEncodings).getOrElse([])
+          )
           val result = InitializeResult(
             capabilities(),
-            ServerInfo(name, if version.isEmpty then None else Some(version))
+            ServerInfo(name, if version.isEmpty then None else Some(version)),
           )
           send(responseText(id, json.encode(result, omitNone = true)))
       return
     if not initialized
-      send(errorText(Some(id), ResponseError(ServerNotInitialized, s"'$method' before 'initialize'")))
+      send(errorText(
+        Some(id),
+        ResponseError(ServerNotInitialized, s"'$method' before 'initialize'"),
+      ))
       return
     if shutDown
       send(errorText(Some(id), ResponseError(InvalidRequest, s"'$method' after 'shutdown'")))
@@ -254,15 +302,22 @@ private class Session(
     val route = routes.get(method) match
       Some(r) -> r
       None ->
-        send(errorText(Some(id), ResponseError(MethodNotFound, s"'$method' is not a method this server answers")))
+        send(errorText(
+          Some(id),
+          ResponseError(MethodNotFound, s"'$method' is not a method this server answers"),
+        ))
         return
     val pending = Pending(Atomic(false), Atomic(false))
     val previous = inFlight.with(m -> m.get(id))
     if previous.nonEmpty
-      send(errorText(Some(id), ResponseError(InvalidRequest, s"request $id is already being answered")))
+      send(errorText(
+        Some(id),
+        ResponseError(InvalidRequest, s"request $id is already being answered"),
+      ))
       return
     inFlight.update(m -> m.updated(id, pending))
-    val token = json.decode[WithToken](message).toOption.flatMap(w -> w.params).flatMap(t -> t.workDoneToken)
+    val token =
+      json.decode[WithToken](message).toOption.flatMap(w -> w.params).flatMap(t -> t.workDoneToken)
     val ctx = context(pending.cancelled, token)
     val table = inFlight
     val output = out
@@ -331,9 +386,8 @@ private class Session(
 
   private closed(uri: string)
     documents.update(m -> m.removed(uri))
-    if diagnoser.nonEmpty then send(
-      notificationText("textDocument/publishDiagnostics", PublishDiagnosticsParams(uri, []))
-    )
+    if diagnoser.nonEmpty
+      send(notificationText("textDocument/publishDiagnostics", PublishDiagnosticsParams(uri, [])))
 
   // Finds `doc`'s diagnostics on a thread of their own and publishes them, unless by then the
   // document has changed or closed: the check and the sending are made holding the documents, so a
@@ -349,14 +403,15 @@ private class Session(
       val found = find.run(ctx, doc)
       val text = notificationText(
         "textDocument/publishDiagnostics",
-        PublishDiagnosticsParams(doc.uri, found, Some(doc.version))
+        PublishDiagnosticsParams(doc.uri, found, Some(doc.version)),
       )
       docs.with(m ->
         if m.get(doc.uri).exists(d -> d.version == doc.version and d.text == doc.text) then output.send(Some(text))))
 
   private capabilities() -> Json
     val sync = Json.obj(("openClose", Json.Bool(true)), ("change", Json.num(2)))
-    Json.Obj([("positionEncoding", Json.str(encoding.name)), ("textDocumentSync", sync)] ++ provides)
+    Json.Obj([("positionEncoding", Json.str(encoding.name)), ("textDocumentSync", sync)]
+      ++ provides)
 
   private context(cancelled: Atomic[bool], token: Option[ProgressToken]) -> Context =
     Context(out, encoding, client, documents.with(m -> m), cancelled, token)
@@ -370,7 +425,7 @@ class Context(
     val client: InitializeParams,
     val documents: HashMap[string, TextDocument],
     private val cancelled: Atomic[bool],
-    val workDoneToken: Option[ProgressToken]
+    val workDoneToken: Option[ProgressToken],
 )
   // The open document at `uri`, as it was when the message being handled arrived.
   document(uri: string) -> Option[TextDocument] = documents.get(uri)
@@ -380,7 +435,8 @@ class Context(
   isCancelled -> bool = cancelled.load()
 
   // Sends the client a notification of `method`.
-  notify[P: JsonEncoder](method: string, params: P) = out.send(Some(notificationText(method, params)))
+  notify[P: JsonEncoder](method: string, params: P) =
+    out.send(Some(notificationText(method, params)))
 
   // Sends `window/logMessage`: `kind` 1 is an error, 2 a warning, 3 information and 4 a log line.
   log(message: string, kind: int = 4) = notify("window/logMessage", LogMessageParams(kind, message))
@@ -397,7 +453,8 @@ class Context(
   reportProgress(message: Option[string] = None, percentage: Option[int] = None) =
     progress(WorkDoneProgress("report", None, message, percentage))
 
-  endProgress(message: Option[string] = None) = progress(WorkDoneProgress("end", None, message, None))
+  endProgress(message: Option[string] = None) =
+    progress(WorkDoneProgress("end", None, message, None))
 
   private progress(value: WorkDoneProgress) = workDoneToken match
     Some(t) -> notify("$/progress", ProgressParams(t, value))

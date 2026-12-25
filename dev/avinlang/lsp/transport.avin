@@ -21,10 +21,11 @@ connectionOf(args: Vector[string]) -> Result[Connection, string]
   var i = 0
   while i < args.length
     val arg = args(i)
-    val (name, value) = if arg.contains("=") then (
-      arg.slice(0, arg.indexOf("=")),
-      Some(arg.slice(arg.indexOf("=") + 1, arg.byteLength))
-    ) else (arg, None)
+    val (name, value) =
+      if arg.contains("=")
+        (arg.slice(0, arg.indexOf("=")), Some(arg.slice(arg.indexOf("=") + 1, arg.byteLength)))
+      else
+        (arg, None)
     if arg == "--stdio"
       found = Some(Stdio)
     elif name == "--pipe" or name == "--socket" or name == "--port"

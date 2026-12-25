@@ -28,14 +28,14 @@ many()
   val c = r.client
   val n = 500
   var ids: Vector[RequestId] = []
-  for i in 0 ..< n
+  for i in 0..<n
     ids = ids :+ c.request("toy/echo", Echo(s"n$i"))
   var seen = HashMap.empty[RequestId, string]()
-  for _ in 0 ..< n
+  for _ in 0..<n
     val m = c.receive().get
     assert(seen.get(m.id.get).isEmpty)
     seen = seen.updated(m.id.get, m.result[Echo]().ok.get.text)
-  for i in 0 ..< n
+  for i in 0..<n
     assertEq(seen.get(ids(i)), Some(s"n$i"))
   c.shutdown()
   assertEq(r.ended(), 0)
@@ -45,18 +45,20 @@ manyWaiting()
   val gate = Channel[int]()
   val r = started(() -> gated(gate))
   val c = r.client
-  for _ in 0 ..< 50
+  for _ in 0..<50
     c.request("toy/wait", Json.obj())
   assertEq(c.call("toy/echo", Echo("meanwhile")).get.result[Echo](), Ok(Echo("meanwhile")))
   var got: Vector[int] = []
-  for i in 0 ..< 50
+  for i in 0..<50
     gate.send(i)
     got = got :+ c.receive().get.result[int]().ok.get
-  assertEq(got.sorted, (0 ..< 50).toVector)
+  assertEq(got.sorted, (0..<50).toVector)
   c.shutdown()
   assertEq(r.ended(), 0)
 
-@test("a cancelled request is answered RequestCancelled once, and its handler sees the cancellation")
+@test(
+  "a cancelled request is answered RequestCancelled once, and its handler sees the cancellation"
+)
 cancelled()
   val seen = Channel[int]()
   val r = started(() -> gated(Channel[int](), seen))
@@ -132,19 +134,19 @@ progress()
   val begin = c.notification("$/progress").get
   assertEq(
     begin.value("params").render,
-    "{\"token\":\"tok\",\"value\":{\"kind\":\"begin\",\"title\":\"Working\",\"percentage\":0}}"
+    "{\"token\":\"tok\",\"value\":{\"kind\":\"begin\",\"title\":\"Working\",\"percentage\":0}}",
   )
   assertEq(
     c.notification("$/progress").get.value("params").render,
-    "{\"token\":\"tok\",\"value\":{\"kind\":\"report\",\"message\":\"half\",\"percentage\":50}}"
+    "{\"token\":\"tok\",\"value\":{\"kind\":\"report\",\"message\":\"half\",\"percentage\":50}}",
   )
   assertEq(
     c.notification("$/progress").get.value("params").render,
-    "{\"token\":\"tok\",\"value\":{\"kind\":\"end\",\"message\":\"done\"}}"
+    "{\"token\":\"tok\",\"value\":{\"kind\":\"end\",\"message\":\"done\"}}",
   )
   assertEq(c.response(id).get.result[bool](), Ok(true))
   val numbered = c.request("toy/progress", Json.obj(("workDoneToken", Json.num(8))))
-  for _ in 0 ..< 3
+  for _ in 0..<3
     assertEq(c.notification("$/progress").get.value("params")("token"), Json.num(8))
   c.response(numbered).get
   val silent = c.request("toy/progress", Json.obj())

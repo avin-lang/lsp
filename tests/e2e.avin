@@ -11,10 +11,11 @@ import avin.time.seconds
 import dev.avinlang.json.Json
 
 import dev.avinlang.lsp.{
-  Client, CompletionList, CompletionParams, DidOpenTextDocumentParams, DocumentFormattingParams, DocumentSymbol,
-  DocumentSymbolParams, FormattingOptions, Hover, InitializeResult, Location, Position, PublishDiagnosticsParams, Range,
-  ReferenceContext, ReferenceParams, RenameParams, SemanticTokens, SemanticTokensParams, TextDocumentIdentifier,
-  TextDocumentItem, TextEdit, WorkspaceEdit
+  Client, CompletionList, CompletionParams, DidOpenTextDocumentParams, DocumentFormattingParams,
+  DocumentSymbol, DocumentSymbolParams, FormattingOptions, Hover, InitializeResult, Location,
+  Position, PublishDiagnosticsParams, Range, ReferenceContext, ReferenceParams, RenameParams,
+  SemanticTokens, SemanticTokensParams, TextDocumentIdentifier, TextDocumentItem, TextEdit,
+  WorkspaceEdit
 }
 
 // The example server, built once for every test here.
@@ -28,7 +29,12 @@ build() -> string
   out
 
 // A child server and a client of it.
-class ChildServer(val client: Client, private val output: StreamWriter, val child: Child, private val dir: string)
+class ChildServer(
+    val client: Client,
+    private val output: StreamWriter,
+    val child: Child,
+    private val dir: string,
+)
   // Closes the client's side of the connection, so the server's input ends.
   hangUp() = _ = output.close()
 
@@ -58,9 +64,10 @@ everyHandler()
   assertEq(init.serverInfo.name, "words")
   c.notify(
     "textDocument/didOpen",
-    DidOpenTextDocumentParams(TextDocumentItem(uri, "words", 1, "alpha TODO  \nbeta alpha"))
+    DidOpenTextDocumentParams(TextDocumentItem(uri, "words", 1, "alpha TODO  \nbeta alpha")),
   )
-  val diags = c.notification("textDocument/publishDiagnostics").get.params[PublishDiagnosticsParams]().ok.get
+  val diags =
+    c.notification("textDocument/publishDiagnostics").get.params[PublishDiagnosticsParams]().ok.get
   assertEq(diags.diagnostics.map(d -> d.range), [span(0, 6, 0, 10)])
   assertEq(diags.version, Some(1))
   val hover = c.call("textDocument/hover", at(uri, 1, 6)).get.result[Hover]().ok.get
@@ -68,47 +75,55 @@ everyHandler()
   assertEq(hover.range, Some(span(1, 5, 1, 10)))
   assertEq(
     c.call("textDocument/definition", at(uri, 1, 6)).get.result[Vector[Location]](),
-    Ok([Location(uri, span(0, 0, 0, 5))])
+    Ok([Location(uri, span(0, 0, 0, 5))]),
   )
   val refs = c.call(
     "textDocument/references",
-    ReferenceParams(docId(), Position(0, 1), ReferenceContext(true))
+    ReferenceParams(docId(), Position(0, 1), ReferenceContext(true)),
   ).get.result[Vector[Location]]().ok.get
   assertEq(refs.map(l -> l.range), [span(0, 0, 0, 5), span(1, 5, 1, 10)])
   val completion = c.call(
     "textDocument/completion",
-    CompletionParams(docId(), Position(0, 0))
+    CompletionParams(docId(), Position(0, 0)),
   ).get.result[CompletionList]().ok.get
   assertEq(completion.items.map(i -> i.label), ["TODO", "alpha", "beta"])
   val symbols = c.call(
     "textDocument/documentSymbol",
-    DocumentSymbolParams(docId())
+    DocumentSymbolParams(docId()),
   ).get.result[Vector[DocumentSymbol]]().ok.get
   assertEq(symbols.map(s -> s.name), ["alpha", "beta"])
   val edits = c.call(
     "textDocument/formatting",
-    DocumentFormattingParams(docId(), FormattingOptions(2, true))
+    DocumentFormattingParams(docId(), FormattingOptions(2, true)),
   ).get.result[Vector[TextEdit]]().ok.get
   assertEq(edits, [TextEdit(span(0, 10, 0, 12), "")])
   val rename = c.call(
     "textDocument/rename",
-    RenameParams(docId(), Position(0, 2), "gamma")
+    RenameParams(docId(), Position(0, 2), "gamma"),
   ).get.result[WorkspaceEdit]().ok.get
-  assertEq(rename.changes.get(uri).map(es -> es.map(e -> e.range)), Some([span(0, 0, 0, 5), span(1, 5, 1, 10)]))
   assertEq(
-    c.call(
-      "textDocument/rename",
-      RenameParams(docId(), Position(0, 2), "no")
-    ).get.result[WorkspaceEdit]().map(e -> e.changes.size),
-    Ok(1)
+    rename.changes.get(uri).map(es -> es.map(e -> e.range)),
+    Some([span(0, 0, 0, 5), span(1, 5, 1, 10)]),
   )
   assertEq(
-    c.call("textDocument/rename", RenameParams(docId(), Position(0, 2), "1")).get.error.map(e -> e.code),
-    Some(-32803)
+    c
+      .call("textDocument/rename", RenameParams(docId(), Position(0, 2), "no"))
+      .get
+      .result[WorkspaceEdit]()
+      .map(e -> e.changes.size),
+    Ok(1),
+  )
+  assertEq(
+    c
+      .call("textDocument/rename", RenameParams(docId(), Position(0, 2), "1"))
+      .get
+      .error
+      .map(e -> e.code),
+    Some(-32803),
   )
   val tokens = c.call(
     "textDocument/semanticTokens/full",
-    SemanticTokensParams(docId())
+    SemanticTokensParams(docId()),
   ).get.result[SemanticTokens]().ok.get
   assertEq(tokens.encoded, [0, 0, 5, 0, 0, 0, 6, 4, 0, 0, 1, 0, 4, 0, 0, 0, 5, 5, 0, 0])
   assertEq(c.call("toy/nosuch", Json.obj()).get.error.map(e -> e.code), Some(-32601))
@@ -139,10 +154,13 @@ overTcp()
   val (input, output) = conn.split()
   val c = Client(input, output)
   c.initialize().get
-  c.notify("textDocument/didOpen", DidOpenTextDocumentParams(TextDocumentItem(uri, "words", 1, "one two")))
+  c.notify(
+    "textDocument/didOpen",
+    DidOpenTextDocumentParams(TextDocumentItem(uri, "words", 1, "one two")),
+  )
   assertEq(
     c.call("textDocument/hover", at(uri, 0, 5)).get.result[Hover]().map(h -> h.contents.value),
-    Ok("the word two")
+    Ok("the word two"),
   )
   c.shutdown()
   assertEq(child.waitFor().ok.get, ExitStatus.Exited(0))
@@ -153,6 +171,9 @@ noConnection()
     ["--pipe=/nonexistent/socket"],
     ["--socket=notaport"],
     ["--socket=0"],
-    ["--pipe"]
+    ["--pipe"],
   ]
-    assertEq(Command(wordsServer, args*).errorsToFile("/dev/null").run().ok.get, ExitStatus.Exited(2))
+    assertEq(
+      Command(wordsServer, args*).errorsToFile("/dev/null").run().ok.get,
+      ExitStatus.Exited(2),
+    )

@@ -5,7 +5,8 @@ module tests
 import dev.avinlang.json.Json
 
 import dev.avinlang.lsp.{
-  InitializeResult, InvalidRequest, RequestId, Server, ServerNotInitialized, TextDocumentPositionParams
+  InitializeResult, InvalidRequest, RequestId, Server, ServerNotInitialized,
+  TextDocumentPositionParams
 }
 
 @test("a request before initialize is answered ServerNotInitialized, and a notification is dropped")
@@ -19,7 +20,10 @@ beforeInitialize()
   assertEq(codeOf(c.call("shutdown", Json.Null)), ServerNotInitialized)
   c.initialize().get
   // The document opened before `initialize` was dropped: its hover finds nothing.
-  assertEq(c.call("textDocument/hover", at("file:///a", 0, 0)).get.value.get("result"), Some(Json.Null))
+  assertEq(
+    c.call("textDocument/hover", at("file:///a", 0, 0)).get.value.get("result"),
+    Some(Json.Null),
+  )
   c.shutdown()
   assertEq(r.ended(), 0)
 
@@ -60,7 +64,10 @@ afterShutdown()
 @test("initialize a second time is an invalid request")
 initializeTwice()
   val r = started(() -> toy())
-  assertEq(codeOf(r.client.call("initialize", Json.obj(("capabilities", Json.obj())))), InvalidRequest)
+  assertEq(
+    codeOf(r.client.call("initialize", Json.obj(("capabilities", Json.obj())))),
+    InvalidRequest,
+  )
   r.client.shutdown()
   assertEq(r.ended(), 0)
 
@@ -94,20 +101,26 @@ capabilities()
   assertEq(result.serverInfo.version, Some("1.0"))
   val caps = result.capabilities
   assertEq(caps.get("positionEncoding"), Some(Json.str("utf-16")))
-  assertEq(caps.get("textDocumentSync").map(s -> s.render), Some("{\"openClose\":true,\"change\":2}"))
+  assertEq(
+    caps.get("textDocumentSync").map(s -> s.render),
+    Some("{\"openClose\":true,\"change\":2}"),
+  )
   for name in [
     "hoverProvider",
     "definitionProvider",
     "referencesProvider",
     "documentSymbolProvider",
     "documentFormattingProvider",
-    "renameProvider"
+    "renameProvider",
   ]
     assertEq(caps.get(name), Some(Json.Bool(true)))
-  assertEq(caps.get("completionProvider").map(s -> s.render), Some("{\"triggerCharacters\":[\".\"]}"))
+  assertEq(
+    caps.get("completionProvider").map(s -> s.render),
+    Some("{\"triggerCharacters\":[\".\"]}"),
+  )
   assertEq(
     caps.get("semanticTokensProvider").map(s -> s.render),
-    Some("{\"legend\":{\"tokenTypes\":[\"variable\"],\"tokenModifiers\":[\"declaration\"]},\"full\":true}")
+    Some("{\"legend\":{\"tokenTypes\":[\"variable\"],\"tokenModifiers\":[\"declaration\"]},\"full\":true}"),
   )
   r.client.shutdown()
   assertEq(r.ended(), 0)
@@ -124,7 +137,10 @@ bareCapabilities()
 
 @test("UTF-8 positions are agreed where the client offers them")
 utf8Agreed()
-  val offered = Json.obj(("general", Json.obj(("positionEncodings", Json.arr(Json.str("utf-8"), Json.str("utf-16"))))))
+  val offered = Json.obj((
+    "general",
+    Json.obj(("positionEncodings", Json.arr(Json.str("utf-8"), Json.str("utf-16")))),
+  ))
   val r = connected(() -> toy())
   val result = r.client.initialize(offered).get.result[InitializeResult]().ok.get
   assertEq(result.capabilities.get("positionEncoding"), Some(Json.str("utf-8")))
@@ -132,7 +148,7 @@ utf8Agreed()
   val hover = r.client.call("textDocument/hover", at("file:///u", 0, 6)).get
   assertEq(
     hover.value.get("result").flatMap(h -> h.get("range")).map(j -> j.render),
-    Some("{\"start\":{\"line\":0,\"character\":5},\"end\":{\"line\":0,\"character\":9}}")
+    Some("{\"start\":{\"line\":0,\"character\":5},\"end\":{\"line\":0,\"character\":9}}"),
   )
   r.client.shutdown()
   assertEq(r.ended(), 0)
@@ -143,6 +159,9 @@ reregistered()
   val result = r.client.initialize().get.result[InitializeResult]().ok.get
   assertEq(result.capabilities.keys.filter(k -> k == "hoverProvider").length, 1)
   open(r.client, "file:///a", "word")
-  assertEq(r.client.call("textDocument/hover", at("file:///a", 0, 1)).get.value.get("result"), Some(Json.Null))
+  assertEq(
+    r.client.call("textDocument/hover", at("file:///a", 0, 1)).get.value.get("result"),
+    Some(Json.Null),
+  )
   r.client.shutdown()
   assertEq(r.ended(), 0)

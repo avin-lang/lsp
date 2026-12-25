@@ -46,7 +46,9 @@ notificationsUnanswered()
   c.notify("toy/nothing", Json.obj())
   c.notify("$/setTrace", Json.obj(("value", Json.str("off"))))
   c.notify("initialized", Json.obj())
-  c.send("{\"jsonrpc\":\"2.0\",\"method\":\"toy/echo\",\"params\":{\"text\":\"as a notification\"}}")
+  c.send(
+    "{\"jsonrpc\":\"2.0\",\"method\":\"toy/echo\",\"params\":{\"text\":\"as a notification\"}}"
+  )
   val id = c.request("toy/echo", Echo("after"))
   val next = c.receive().get
   assertEq(next.id, Some(id))
@@ -79,7 +81,7 @@ invalidRequest()
     "{\"jsonrpc\":\"2.0\",\"id\":1.5,\"method\":\"toy/echo\"}",
     "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":7}",
     "17",
-    "\"text\""
+    "\"text\"",
   ]
   for text in bad
     c.send(text)
@@ -134,7 +136,10 @@ invalidParams()
   assert(wrong.message.contains("text"))
   assertEq(codeOf(c.call("toy/echo", Json.obj())), InvalidParams)
   assertEq(codeOf(c.call("toy/echo", Json.Null)), InvalidParams)
-  assertEq(codeOf(c.call("textDocument/hover", Json.obj(("textDocument", Json.num(1))))), InvalidParams)
+  assertEq(
+    codeOf(c.call("textDocument/hover", Json.obj(("textDocument", Json.num(1))))),
+    InvalidParams,
+  )
   c.send("{\"jsonrpc\":\"2.0\",\"id\":99,\"method\":\"toy/echo\"}")
   assertEq(codeOf(c.response(RequestId.Num(99))), InvalidParams)
   c.shutdown()
@@ -150,8 +155,8 @@ handlerError()
     Json.obj(
       ("textDocument", Json.obj(("uri", Json.str("file:///a")))),
       ("position", Json.obj(("line", Json.num(0)), ("character", Json.num(1)))),
-      ("newName", Json.str("no good"))
-    )
+      ("newName", Json.str("no good")),
+    ),
   ).get
   assertEq(m.error.map(e -> e.message), Some("'no good' is not a word"))
   assertEq(m.value.get("error").flatMap(e -> e.get("data")), None)

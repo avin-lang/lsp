@@ -5,9 +5,10 @@ module tests
 import dev.avinlang.json.Json
 
 import dev.avinlang.lsp.{
-  CompletionItemKind, CompletionList, CompletionParams, Context, DocumentFormattingParams, DocumentSymbol,
-  DocumentSymbolParams, FormattingOptions, Hover, Location, Position, Range, ReferenceContext, ReferenceParams,
-  RenameParams, SemanticTokens, SemanticTokensParams, SymbolKind, TextDocumentIdentifier, TextEdit, WorkspaceEdit
+  CompletionItemKind, CompletionList, CompletionParams, Context, DocumentFormattingParams,
+  DocumentSymbol, DocumentSymbolParams, FormattingOptions, Hover, Location, Position, Range,
+  ReferenceContext, ReferenceParams, RenameParams, SemanticTokens, SemanticTokensParams, SymbolKind,
+  TextDocumentIdentifier, TextEdit, WorkspaceEdit
 }
 
 val uri: string = "file:///doc.toy"
@@ -34,9 +35,15 @@ hover()
   assertEq(h.result[Hover]().map(x -> x.contents.value), Ok("**beta**"))
   assertEq(h.result[Hover]().map(x -> x.contents.kind), Ok("markdown"))
   assertEq(h.result[Hover]().map(x -> x.range), Ok(Some(span(0, 6, 0, 10))))
-  assertEq(c.call("textDocument/hover", at(uri, 0, 5)).get.result[Hover]().map(x -> x.contents.value), Ok("**alpha**"))
+  assertEq(
+    c.call("textDocument/hover", at(uri, 0, 5)).get.result[Hover]().map(x -> x.contents.value),
+    Ok("**alpha**"),
+  )
   assertEq(c.call("textDocument/hover", at(uri, 3, 0)).get.value.get("result"), Some(Json.Null))
-  assertEq(c.call("textDocument/hover", at("file:///none", 0, 0)).get.value.get("result"), Some(Json.Null))
+  assertEq(
+    c.call("textDocument/hover", at("file:///none", 0, 0)).get.value.get("result"),
+    Some(Json.Null),
+  )
   finish(r)
 
 @test("hover past a surrogate pair places the word in UTF-16 units")
@@ -63,15 +70,15 @@ definition()
   val c = r.client
   assertEq(
     c.call("textDocument/definition", at(uri, 0, 9)).get.result[Vector[Location]](),
-    Ok([Location(uri, span(0, 0, 0, 2))])
+    Ok([Location(uri, span(0, 0, 0, 2))]),
   )
   assertEq(
     c.call("textDocument/definition", at(uri, 0, 2)).get.result[Vector[Location]](),
-    Ok([Location(uri, span(0, 0, 0, 2))])
+    Ok([Location(uri, span(0, 0, 0, 2))]),
   )
   assertEq(
     c.call("textDocument/definition", at(uri, 5, 0)).get.result[Vector[Location]](),
-    Ok(Vector.empty[Location]())
+    Ok(Vector.empty[Location]()),
   )
   finish(r)
 
@@ -79,12 +86,18 @@ definition()
 references()
   val r = withText("go stop go\ngo")
   val c = r.client
-  val all = c.call("textDocument/references", ReferenceParams(doc(), Position(1, 1), ReferenceContext(true))).get
+  val all = c.call(
+    "textDocument/references",
+    ReferenceParams(doc(), Position(1, 1), ReferenceContext(true)),
+  ).get
   assertEq(
     all.result[Vector[Location]]().map(ls -> ls.map(l -> l.range)),
-    Ok([span(0, 0, 0, 2), span(0, 8, 0, 10), span(1, 0, 1, 2)])
+    Ok([span(0, 0, 0, 2), span(0, 8, 0, 10), span(1, 0, 1, 2)]),
   )
-  val rest = c.call("textDocument/references", ReferenceParams(doc(), Position(1, 1), ReferenceContext(false))).get
+  val rest = c.call(
+    "textDocument/references",
+    ReferenceParams(doc(), Position(1, 1), ReferenceContext(false)),
+  ).get
   assertEq(rest.result[Vector[Location]]().map(ls -> ls.length), Ok(2))
   finish(r)
 
@@ -108,13 +121,13 @@ formatting()
   val options = FormattingOptions(2, true)
   val edits = c.call(
     "textDocument/formatting",
-    DocumentFormattingParams(doc(), options)
+    DocumentFormattingParams(doc(), options),
   ).get.result[Vector[TextEdit]]().ok.get
   assertEq(edits, [TextEdit(span(0, 1, 0, 3), ""), TextEdit(span(2, 1, 2, 2), "")])
   open(c, "file:///tidy", "a\nb")
   val none = c.call(
     "textDocument/formatting",
-    DocumentFormattingParams(TextDocumentIdentifier("file:///tidy"), options)
+    DocumentFormattingParams(TextDocumentIdentifier("file:///tidy"), options),
   ).get
   assertEq(none.result[Vector[TextEdit]](), Ok(Vector.empty[TextEdit]()))
   finish(r)
@@ -124,9 +137,23 @@ formattingExtraOptions()
   val r = withText("a ")
   val params = Json.obj(
     ("textDocument", Json.obj(("uri", Json.str(uri)))),
-    ("options", Json.obj(("tabSize", Json.num(4)), ("insertSpaces", Json.Bool(false)), ("custom", Json.str("x"))))
+    (
+      "options",
+      Json.obj(
+        ("tabSize", Json.num(4)),
+        ("insertSpaces", Json.Bool(false)),
+        ("custom", Json.str("x")),
+      ),
+    ),
   )
-  assertEq(r.client.call("textDocument/formatting", params).get.result[Vector[TextEdit]]().map(e -> e.length), Ok(1))
+  assertEq(
+    r.client
+      .call("textDocument/formatting", params)
+      .get
+      .result[Vector[TextEdit]]()
+      .map(e -> e.length),
+    Ok(1),
+  )
   finish(r)
 
 @test("rename: a workspace edit of every occurrence, null for no word, and the handler's error")
@@ -135,14 +162,17 @@ rename()
   val c = r.client
   val m = c.call("textDocument/rename", RenameParams(doc(), Position(0, 0), "z")).get
   val edit = m.result[WorkspaceEdit]().ok.get
-  assertEq(edit.changes.get(uri), Some([TextEdit(span(0, 0, 0, 1), "z"), TextEdit(span(0, 5, 0, 6), "z")]))
+  assertEq(
+    edit.changes.get(uri),
+    Some([TextEdit(span(0, 0, 0, 1), "z"), TextEdit(span(0, 5, 0, 6), "z")]),
+  )
   assertEq(
     m.value("result").render,
-    "{\"changes\":{\"file:///doc.toy\":[{\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":1}},\"newText\":\"z\"},{\"range\":{\"start\":{\"line\":0,\"character\":5},\"end\":{\"line\":0,\"character\":6}},\"newText\":\"z\"}]}}"
+    "{\"changes\":{\"file:///doc.toy\":[{\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":1}},\"newText\":\"z\"},{\"range\":{\"start\":{\"line\":0,\"character\":5},\"end\":{\"line\":0,\"character\":6}},\"newText\":\"z\"}]}}",
   )
   assertEq(
     c.call("textDocument/rename", RenameParams(doc(), Position(0, 2), "z")).get.value.get("result"),
-    Some(Json.Null)
+    Some(Json.Null),
   )
   assertEq(codeOf(c.call("textDocument/rename", RenameParams(doc(), Position(0, 0), "1"))), -32803)
   finish(r)
@@ -151,12 +181,15 @@ rename()
 semanticTokensFull()
   val r = withText("ab cd\n  efg")
   val m = r.client.call("textDocument/semanticTokens/full", SemanticTokensParams(doc())).get
-  assertEq(m.result[SemanticTokens]().map(t -> t.encoded), Ok([0, 0, 2, 0, 1, 0, 3, 2, 0, 0, 1, 2, 3, 0, 0]))
+  assertEq(
+    m.result[SemanticTokens]().map(t -> t.encoded),
+    Ok([0, 0, 2, 0, 1, 0, 3, 2, 0, 0, 1, 2, 3, 0, 0]),
+  )
   assertEq(m.value("result").render, "{\"data\":[0,0,2,0,1,0,3,2,0,0,1,2,3,0,0]}")
   open(r.client, "file:///empty", "")
   val empty = r.client.call(
     "textDocument/semanticTokens/full",
-    SemanticTokensParams(TextDocumentIdentifier("file:///empty"))
+    SemanticTokensParams(TextDocumentIdentifier("file:///empty")),
   ).get
   assertEq(empty.result[SemanticTokens]().map(t -> t.encoded), Ok(Vector.empty[int]()))
   finish(r)
@@ -168,7 +201,7 @@ diagnostics()
   val m = r.client.notification("textDocument/publishDiagnostics").get
   assertEq(
     m.value("params").render,
-    "{\"uri\":\"file:///doc.toy\",\"diagnostics\":[{\"range\":{\"start\":{\"line\":0,\"character\":3},\"end\":{\"line\":0,\"character\":4}},\"message\":\"an x\",\"severity\":2,\"source\":\"toy\"}],\"version\":1}"
+    "{\"uri\":\"file:///doc.toy\",\"diagnostics\":[{\"range\":{\"start\":{\"line\":0,\"character\":3},\"end\":{\"line\":0,\"character\":4}},\"message\":\"an x\",\"severity\":2,\"source\":\"toy\"}],\"version\":1}",
   )
   finish(r)
 

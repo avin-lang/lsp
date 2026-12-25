@@ -23,7 +23,8 @@ impl PositionEncoding
 
 // The encoding to use, from the encodings a client offers at `initialize`: UTF-8 where it is
 // offered, since it counts as the text is held, and UTF-16, which every client knows, otherwise.
-negotiate(offered: Vector[string]) -> PositionEncoding = if offered.contains("utf-8") then Utf8 else Utf16
+negotiate(offered: Vector[string]) -> PositionEncoding =
+  if offered.contains("utf-8") then Utf8 else Utf16
 
 // A document as the editor has it: where it is, its language, the version the editor last gave it,
 // and its text. Lines end at `\n`, `\r\n` or `\r`, as the protocol counts them.
@@ -82,15 +83,21 @@ class TextDocument(val uri: string, val languageId: string, val version: int, va
   applying(
       change: TextDocumentContentChangeEvent,
       version: int,
-      encoding: PositionEncoding = Utf16
+      encoding: PositionEncoding = Utf16,
   ) -> TextDocument = change.range match
     None -> TextDocument(uri, languageId, version, change.text)
     Some(r) ->
       val (from, until) = span(r, encoding)
-      TextDocument(uri, languageId, version, text.slice(0, from) + change.text + text.slice(until, text.byteLength))
+      TextDocument(
+        uri,
+        languageId,
+        version,
+        text.slice(0, from) + change.text + text.slice(until, text.byteLength),
+      )
 
   // The whole document's range.
-  fullRange(encoding: PositionEncoding = Utf16) -> Range = Range(Position(0, 0), positionAt(text.byteLength, encoding))
+  fullRange(encoding: PositionEncoding = Utf16) -> Range =
+    Range(Position(0, 0), positionAt(text.byteLength, encoding))
 
   private span(r: Range, encoding: PositionEncoding) -> (int, int)
     val from = offsetAt(r.start, encoding)

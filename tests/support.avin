@@ -11,10 +11,11 @@ import avin.time.{millis, seconds}
 import dev.avinlang.json.{Json, JsonDecoder, JsonEncoder}
 
 import dev.avinlang.lsp.{
-  Client, CompletionItem, CompletionItemKind, CompletionList, Context, Diagnostic, DiagnosticSeverity,
-  DidOpenTextDocumentParams, DocumentSymbol, Hover, Location, MarkupContent, Message, Position, PositionEncoding, Range,
-  RenameParams, RequestFailed, ResponseError, SemanticToken, SemanticTokens, SemanticTokensLegend, Server, SymbolKind,
-  TextDocument, TextDocumentIdentifier, TextDocumentItem, TextDocumentPositionParams, TextEdit, WorkspaceEdit,
+  Client, CompletionItem, CompletionItemKind, CompletionList, Context, Diagnostic,
+  DiagnosticSeverity, DidOpenTextDocumentParams, DocumentSymbol, Hover, Location, MarkupContent,
+  Message, Position, PositionEncoding, Range, RenameParams, RequestFailed, ResponseError,
+  SemanticToken, SemanticTokens, SemanticTokensLegend, Server, SymbolKind, TextDocument,
+  TextDocumentIdentifier, TextDocumentItem, TextDocumentPositionParams, TextEdit, WorkspaceEdit,
   semanticTokens
 }
 
@@ -39,7 +40,7 @@ class Running(
     val client: Client,
     private val output: StreamWriter,
     private val thread: Thread[int],
-    private val dir: string
+    private val dir: string,
 )
   // Closes the client's side of the connection, so the server's input ends.
   hangUp() = _ = output.close()
@@ -82,7 +83,7 @@ data Echo(text: string) derives JsonEncoder, JsonDecoder
 // Where a document's `x` characters are: each is a warning, and the first word is a symbol.
 toyDiagnostics(doc: TextDocument, encoding: PositionEncoding) -> Vector[Diagnostic]
   val found = Vector.newBuilder[Diagnostic]()
-  for line in 0 ..< doc.lineCount
+  for line in 0..<doc.lineCount
     val text = doc.lineText(line)
     var at = 0
     while at < text.byteLength
@@ -90,7 +91,12 @@ toyDiagnostics(doc: TextDocument, encoding: PositionEncoding) -> Vector[Diagnost
       if c == 'x'
         val from = doc.positionAt(doc.offsetAt(Position(line, 0), encoding) + at, encoding)
         val to = Position(from.line, from.character + 1)
-        found.addOne(Diagnostic(Range(from, to), "an x", Some(DiagnosticSeverity.Warning), source = Some("toy")))
+        found.addOne(Diagnostic(
+          Range(from, to),
+          "an x",
+          Some(DiagnosticSeverity.Warning),
+          source = Some("toy"),
+        ))
       at += c.toString.byteLength
   found.result()
 
@@ -102,9 +108,13 @@ wordAt(doc: TextDocument, p: Position, encoding: PositionEncoding) -> Option[(st
   while from > 0 and isLetter(text.charAt(from - 1)) do from -= 1
   var until = at
   while until < text.byteLength and isLetter(text.charAt(until)) do until += 1
-  if from == until then None else Some(
-    (text.slice(from, until), Range(doc.positionAt(from, encoding), doc.positionAt(until, encoding)))
-  )
+  if from == until
+    None
+  else
+    Some((
+      text.slice(from, until),
+      Range(doc.positionAt(from, encoding), doc.positionAt(until, encoding)),
+    ))
 
 isLetter(c: char) -> bool = 'a' <= c <= 'z' or 'A' <= c <= 'Z'
 
@@ -116,7 +126,8 @@ occurrences(doc: TextDocument, word: string, encoding: PositionEncoding) -> Vect
     val until = at + word.byteLength
     val before = at == 0 or not isLetter(doc.text.charAt(at - 1))
     val after = until >= doc.text.byteLength or not isLetter(doc.text.charAt(until))
-    if before and after then found.addOne(Range(doc.positionAt(at, encoding), doc.positionAt(until, encoding)))
+    if before and after
+      found.addOne(Range(doc.positionAt(at, encoding), doc.positionAt(until, encoding)))
     at = doc.text.indexOf(word, until)
   found.result()
 
@@ -130,7 +141,8 @@ toy() -> Server = Server("toy", "1.0")
   .onHover((ctx, p) -> Ok(ctx.document(p.textDocument.uri).flatMap(d -> wordAt(d, p.position, ctx.encoding)).map(w ->
     Hover(MarkupContent.markdown(s"**${w.0}**"), Some(w.1)))))
   .onDefinition((ctx, p) -> Ok(definitionOf(ctx, p.textDocument.uri, p.position)))
-  .onReferences((ctx, p) -> Ok(referencesOf(ctx, p.textDocument.uri, p.position, p.context.includeDeclaration)))
+  .onReferences((ctx, p) ->
+    Ok(referencesOf(ctx, p.textDocument.uri, p.position, p.context.includeDeclaration)))
   .onCompletion((ctx, p) -> Ok(CompletionList(false, wordsOf(ctx, p.textDocument.uri).map(w ->
     CompletionItem(w, kind = Some(CompletionItemKind.Text))))), triggerCharacters = ["."])
   .onDocumentSymbols((ctx, p) -> Ok(symbolsOf(ctx, p.textDocument.uri)))
@@ -138,7 +150,7 @@ toy() -> Server = Server("toy", "1.0")
   .onRename((ctx, p) -> renamed(ctx, p))
   .onSemanticTokens(
     SemanticTokensLegend(["variable"], ["declaration"]),
-    (ctx, p) -> Ok(tokensOf(ctx, p.textDocument.uri))
+    (ctx, p) -> Ok(tokensOf(ctx, p.textDocument.uri)),
   )
   .onRequest("toy/echo", (ctx: Context, p: Echo) -> Ok[Echo, ResponseError](p))
 
@@ -153,7 +165,10 @@ locationsOf(ctx: Context, uri: string, p: Position) -> Vector[Location] = ctx.do
 // The toy server with requests that wait: `toy/wait` answers the next number sent on `gate`, and
 // `toy/spin` turns until its request is cancelled, then sends 1 on `seen` and answers 0.
 gated(gate: Channel[int], seen: Channel[int] = Channel[int]()) -> Server = toy()
-  .onRequest("toy/wait", (ctx: Context, p: Json) -> Ok[int, ResponseError](gate.receive().getOrElse(-1)))
+  .onRequest(
+    "toy/wait",
+    (ctx: Context, p: Json) -> Ok[int, ResponseError](gate.receive().getOrElse(-1)),
+  )
   .onRequest("toy/spin", (ctx: Context, p: Json) -> spin(ctx, seen))
 
 spin(ctx: Context, seen: Channel[int]) -> Result[int, ResponseError]
@@ -161,7 +176,8 @@ spin(ctx: Context, seen: Channel[int]) -> Result[int, ResponseError]
   seen.send(1)
   Ok(0)
 
-definitionOf(ctx: Context, uri: string, p: Position) -> Vector[Location] = locationsOf(ctx, uri, p).take(1)
+definitionOf(ctx: Context, uri: string, p: Position) -> Vector[Location] =
+  locationsOf(ctx, uri, p).take(1)
 
 referencesOf(ctx: Context, uri: string, p: Position, withDeclaration: bool) -> Vector[Location]
   val all = locationsOf(ctx, uri, p)
@@ -169,9 +185,13 @@ referencesOf(ctx: Context, uri: string, p: Position, withDeclaration: bool) -> V
 
 wordsOf(ctx: Context, uri: string) -> Vector[string] = ctx.document(uri) match
   None -> []
-  Some(doc) -> doc.text.split(" ").flatMap(w -> w.split("\n")).filter(
-    w -> w.nonEmpty and w.forall(isLetter)
-  ).distinct.sorted
+  Some(doc) ->
+    doc.text
+      .split(" ")
+      .flatMap(w -> w.split("\n"))
+      .filter(w -> w.nonEmpty and w.forall(isLetter))
+      .distinct
+      .sorted
 
 symbolsOf(ctx: Context, uri: string) -> Vector[DocumentSymbol] = ctx.document(uri) match
   None -> []
@@ -179,7 +199,7 @@ symbolsOf(ctx: Context, uri: string) -> Vector[DocumentSymbol] = ctx.document(ur
 
 symbolsIn(doc: TextDocument) -> Vector[DocumentSymbol]
   val found = Vector.newBuilder[DocumentSymbol]()
-  for line in 0 ..< doc.lineCount
+  for line in 0..<doc.lineCount
     val text = doc.lineText(line)
     val word = text.takeWhile(isLetter)
     if word.nonEmpty
@@ -193,7 +213,7 @@ trimmed(ctx: Context, uri: string) -> Vector[TextEdit] = ctx.document(uri) match
 
 trimmedIn(doc: TextDocument, encoding: PositionEncoding) -> Vector[TextEdit]
   val edits = Vector.newBuilder[TextEdit]()
-  for line in 0 ..< doc.lineCount
+  for line in 0..<doc.lineCount
     val text = doc.lineText(line)
     val kept = text.stripTrailing
     if kept.byteLength < text.byteLength
@@ -203,9 +223,8 @@ trimmedIn(doc: TextDocument, encoding: PositionEncoding) -> Vector[TextEdit]
   edits.result()
 
 renamed(ctx: Context, p: RenameParams) -> Result[Option[WorkspaceEdit], ResponseError]
-  if p.newName.isEmpty or not p.newName.forall(isLetter) then return Err(
-    ResponseError(RequestFailed, s"'${p.newName}' is not a word")
-  )
+  if p.newName.isEmpty or not p.newName.forall(isLetter)
+    return Err(ResponseError(RequestFailed, s"'${p.newName}' is not a word"))
   val uri = p.textDocument.uri
   val edits = locationsOf(ctx, uri, p.position).map(l -> TextEdit(l.range, p.newName))
   Ok(if edits.isEmpty then None else Some(WorkspaceEdit(TreeMap((uri, edits)))))
@@ -216,7 +235,7 @@ tokensOf(ctx: Context, uri: string) -> SemanticTokens = ctx.document(uri) match
 
 tokensIn(doc: TextDocument) -> SemanticTokens
   val tokens = Vector.newBuilder[SemanticToken]()
-  for line in 0 ..< doc.lineCount
+  for line in 0..<doc.lineCount
     val text = doc.lineText(line)
     var at = 0
     while at < text.byteLength
@@ -231,7 +250,10 @@ tokensIn(doc: TextDocument) -> SemanticTokens
 
 // Opens `text` as the document `uri`.
 open(c: Client, uri: string, text: string, version: int = 1) =
-  c.notify("textDocument/didOpen", DidOpenTextDocumentParams(TextDocumentItem(uri, "toy", version, text)))
+  c.notify(
+    "textDocument/didOpen",
+    DidOpenTextDocumentParams(TextDocumentItem(uri, "toy", version, text)),
+  )
 
 // The params naming `uri` and a place in it.
 at(uri: string, line: int, character: int) -> TextDocumentPositionParams =

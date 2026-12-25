@@ -13,8 +13,8 @@ import avin.time.seconds
 import dev.avinlang.json.Json
 
 import dev.avinlang.lsp.{
-  Client, DidOpenTextDocumentParams, Hover, InitializeResult, Location, Position, ReferenceContext, ReferenceParams,
-  TextDocumentIdentifier, TextDocumentItem
+  Client, DidOpenTextDocumentParams, Hover, InitializeResult, Location, Position, ReferenceContext,
+  ReferenceParams, TextDocumentIdentifier, TextDocumentItem
 }
 
 // A file written through, each write handed to the platform before it returns, so the program
@@ -25,7 +25,12 @@ class WrittenThrough(private val file: File): ByteWriter
     file.flush()
 
 // A child server on standard input and output, and a client of it.
-class StdioServer(val client: Client, private val input: File, val child: Child, private val dir: string)
+class StdioServer(
+    val client: Client,
+    private val input: File,
+    val child: Child,
+    private val dir: string,
+)
   // Closes the client's side of the server's standard input, so the server's input ends.
   hangUp() = _ = input.close()
 
@@ -74,7 +79,10 @@ stdioSession()
   val c = s.client
   val init = c.initialize().get.result[InitializeResult]().ok.get
   assertEq(init.serverInfo.name, "words")
-  c.notify("textDocument/didOpen", DidOpenTextDocumentParams(TextDocumentItem(uri, "words", 1, "alpha TODO\nbeta")))
+  c.notify(
+    "textDocument/didOpen",
+    DidOpenTextDocumentParams(TextDocumentItem(uri, "words", 1, "alpha TODO\nbeta")),
+  )
   val hover = c.call("textDocument/hover", at(uri, 1, 2)).get.result[Hover]().ok.get
   assertEq(hover.contents.value, "the word beta")
   assertEq(c.shutdown().get.value.get("result"), Some(Json.Null))
@@ -91,7 +99,9 @@ stdioByDefault()
     assertEq(s.ended(), (ExitStatus.Exited(0), ""))
     assert(s.outputEndedClean())
 
-@test("over standard input and output, the input ending without shutdown ends the server with status 1")
+@test(
+  "over standard input and output, the input ending without shutdown ends the server with status 1"
+)
 stdioInputEnds()
   val s = stdio()
   s.client.initialize().get
@@ -107,7 +117,9 @@ stdioExitWithoutShutdown()
   assertEq(s.ended(), (ExitStatus.Exited(1), ""))
   assert(s.outputEndedClean())
 
-@test("over standard input and output, the input ending inside a message ends the server with status 1")
+@test(
+  "over standard input and output, the input ending inside a message ends the server with status 1"
+)
 stdioTruncated()
   val s = stdio()
   s.client.initialize().get
@@ -123,7 +135,7 @@ stdioMalformedHeader()
   for (bad, said) in [
     ("Content-Length: x\r\n\r\n{}", "lsp: 'x' is not a Content-Length\n"),
     ("Content-Type: text\r\n\r\n{}", "lsp: a message with no Content-Length header\n"),
-    ("no colon here\r\n\r\n{}", "lsp: 'no colon here' is not a header\n")
+    ("no colon here\r\n\r\n{}", "lsp: 'no colon here' is not a header\n"),
   ]
     val s = stdio()
     s.client.initialize().get
@@ -139,15 +151,18 @@ stdioLarge()
   val c = s.client
   c.initialize().get
   val lines = 10000
-  val text = (0 ..< lines).map(i -> "alpha beta").mkString("\n")
+  val text = (0..<lines).map(i -> "alpha beta").mkString("\n")
   assert(text.byteLength > 65536)
-  c.notify("textDocument/didOpen", DidOpenTextDocumentParams(TextDocumentItem(uri, "words", 1, text)))
+  c.notify(
+    "textDocument/didOpen",
+    DidOpenTextDocumentParams(TextDocumentItem(uri, "words", 1, text)),
+  )
   val hover = c.call("textDocument/hover", at(uri, lines - 1, 7)).get.result[Hover]().ok.get
   assertEq(hover.contents.value, "the word beta")
   assertEq(hover.range, Some(span(lines - 1, 6, lines - 1, 10)))
   val answer = c.call(
     "textDocument/references",
-    ReferenceParams(stdioDoc(), Position(0, 1), ReferenceContext(true))
+    ReferenceParams(stdioDoc(), Position(0, 1), ReferenceContext(true)),
   ).get
   assert(answer.body.byteLength > 65536 * 8)
   val refs = answer.result[Vector[Location]]().ok.get

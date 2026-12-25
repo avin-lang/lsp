@@ -61,7 +61,8 @@ class MessageReader(private val source: Reader, val maxMessageBytes: int = defau
         val length = contentLength(headerText(head))?
         start += head + 4
         return readBody(length).map(b -> Some(b))
-      if available() > maxHeaderBytes then return Err(BadHeader(headerText(maxHeaderBytes).take(40)))
+      if available() > maxHeaderBytes
+        return Err(BadHeader(headerText(maxHeaderBytes).take(40)))
       scanned = if available() > 3 then available() - 3 else 0
       if not fill()?
         return if available() == 0 then Ok(None) else Err(Truncated)
@@ -109,9 +110,11 @@ class MessageReader(private val source: Reader, val maxMessageBytes: int = defau
     -1
 
   // Whether the pending bytes at `at` are `\r\n`.
-  private isLineEnd(at: int) -> bool = int(pending(at)) == int('\r') and int(pending(at + 1)) == int('\n')
+  private isLineEnd(at: int) -> bool =
+    int(pending(at)) == int('\r') and int(pending(at + 1)) == int('\n')
 
-  private headerText(until: int) -> string = string.fromUtf8Lossy(pending.slice(start, start + until))
+  private headerText(until: int) -> string =
+    string.fromUtf8Lossy(pending.slice(start, start + until))
 
   // The body's length, from the header block.
   private contentLength(headers: string) -> Result[int, FramingError]

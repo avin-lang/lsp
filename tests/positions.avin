@@ -13,7 +13,12 @@ pos(line: int, character: int) -> Position = Position(line, character)
 range(l1: int, c1: int, l2: int, c2: int) -> Range = Range(Position(l1, c1), Position(l2, c2))
 
 // `text` with `range`'s text replaced by `by`, in UTF-16.
-edited(text: string, r: Range, by: string, encoding: PositionEncoding = PositionEncoding.Utf16) -> string =
+edited(
+    text: string,
+    r: Range,
+    by: string,
+    encoding: PositionEncoding = PositionEncoding.Utf16,
+) -> string =
   doc(text).applying(TextDocumentContentChangeEvent(Some(r), by), 2, encoding).text
 
 @test("a character beyond U+FFFF counts two UTF-16 units and four UTF-8 bytes")
