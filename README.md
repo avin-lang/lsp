@@ -10,7 +10,7 @@ The package's module is **`dev.avinlang.lsp`**, written in Avin. A program depen
 
 ```hocon
 dependencies {
-  lsp { git = "github.com/avin-lang/lsp", version = "0.0.4" }
+  lsp { git = "github.com/avin-lang/lsp", version = "0.0.5" }
 }
 ```
 
@@ -123,7 +123,7 @@ Where several are given the last counts; `--clientProcessId` and any other argum
 With a bad one (`--socket=x`, `--pipe` naming nothing) or one that cannot be made, the server says
 why on standard error and exits with status 2.
 
-The package needs Avin 0.0.82 or later.
+The package needs Avin 0.0.83 or later.
 
 ## Pointing an editor at a server
 
